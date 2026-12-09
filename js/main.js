@@ -1,0 +1,6 @@
+const PAGES=[["about.html","About"],["team.html","Team"],["services.html","Services"],["portfolio.html","Portfolio"],["#","Shop ⌄"],["about.html#contact","Contact"],["services.html#bag","BAG"],["services.html","Book"]];
+const here=location.pathname.split("/").pop()||"index.html";
+const links=PAGES.map(([h,t])=>t==="BAG"?`<a href="${h}" aria-label="Bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></a>`:`<a href="${h}" class="${h===here?"active":""}">${t}</a>`).join("");
+const icons='<span class="icons"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>';
+document.querySelector("#header").innerHTML=`<header class="site-header"><nav class="nav" id="nav"><a href="index.html" class="logo">Every skin spa</a>${links}${icons}<button class="menu-btn" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button></nav></header>`;
+document.querySelector("#footer").innerHTML=`<footer class="site-footer" id="contact"><div class="row"><span>📍 120 N 1st Street, Lake Wales, FL 33853</span><span>💳 Payments Accepted</span></div>powered by &#9635; <b>GLOSSGENIUS</b></footer>`;

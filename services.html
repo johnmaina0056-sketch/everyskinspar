@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Services | Every Skin Spa</title><link rel="stylesheet" href="css/style.css"></head><body><div id="header"></div><main id="portfolio"><h1 class="brand page-title">Every skin spa</h1><span class="kicker">SERVICES</span>
+<div class="filters"><label>Select a Professional<select id="pro"></select></label><label>Select a Category<select id="cat"></select></label></div><div id="list"></div></main>
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Your service"><div class="sh-top"><button id="shback">&larr; Back</button><button class="sh-x" data-close aria-label="Close">&times;</button></div><div class="sh-head"><h2 id="sht">Your service</h2><small>Powered by<br>GlossGenius</small></div><div class="sh-body" id="shb"></div><div class="sh-foot" id="shf"></div></div></div>
+<div id="footer"></div><script src="js/data.js"></script><script src="js/config.js"></script><script src="js/main.js"></script><script>
+const proSel=document.getElementById("pro"),catSel=document.getElementById("cat"),list=document.getElementById("list"),modal=document.getElementById("modal"),shb=document.getElementById("shb"),shf=document.getElementById("shf");
+proSel.innerHTML=PROS.map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join("");
+const q=new URLSearchParams(location.search).get("pro");if(q&&ALL.includes(q))proSel.value=q;
+const getO=(pro,id)=>OPT_PRO[pro+":"+id]||OPT[id]||null;
+const metaOf=o=>o.length+(o.length>1?" options":" option")+"|$"+Math.min(...o.map(x=>x[1]))+"+|"+Math.min(...o.map(x=>x[2]))+"+ min";
+const sv=id=>S.find(s=>s[0]===id);
+function render(){const pro=proSel.value,mine=S.filter(s=>s[4].includes(pro)),cats=[...new Set(mine.map(s=>s[2]))],cur=catSel.value;
+catSel.innerHTML='<option value="">View All</option>'+cats.map(c=>'<option>'+c+'</option>').join("");catSel.value=cats.includes(cur)?cur:"";
+const shown=mine.filter(s=>!catSel.value||s[2]===catSel.value);
+list.innerHTML=shown.length?shown.map(s=>{const o=getO(pro,s[0]),m=(o?metaOf(o):(OV[pro+":"+s[0]]||s[5])).split("|").filter(Boolean);
+return '<article class="svc"><div class="thumb"><img src="images/services/'+s[0]+'.jpg" alt="'+s[1]+'" onerror="this.remove()"></div><div class="svc-body"><button class="btn" data-id="'+s[0]+'">Select</button><h3>'+s[1]+'</h3><p>'+s[3]+'</p>'+(m.length?'<div class="meta">'+m.join(" &nbsp;|&nbsp; ")+'</div>':'')+(s[6]?'<div class="pay"><b>Klarna</b><b class="f">affirm</b><b class="a">Afterpay</b><br>As low as $11 / month or interest-free. <u>See plans</u></div>':'')+'</div></article>'}).join(""):'<p class="empty">No services in this category.</p>'}
+/* ---------- booking flow ---------- */
+const ORDER=["opts","date","time","info","pay"],STEPS={date:"Date",time:"Time",info:"Your details",pay:"Payment"};
+const HRS={0:[540,990],1:[510,1170],2:[510,1050],3:[510,1170],4:[510,1170],5:[480,1170],6:[540,1170]};
+let B={},view="";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtT=m=>{const h=Math.floor(m/60),mm=m%60;return((h+11)%12+1)+":"+String(mm).padStart(2,"0")+" "+(h>=12?"PM":"AM")};
+const fmtD=d=>d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const pd=s=>{const[y,m,d]=s.split("-");return new Date(+y,+m-1,+d)};
+const show=()=>{modal.hidden=false;document.body.classList.add("lock")},hide=()=>{modal.hidden=true;document.body.classList.remove("lock")};
+function head(s,sub){return '<div class="sh-svc"><div class="im"><img src="images/services/'+s[0]+'.jpg" alt="" onerror="this.remove()"></div><div><b>'+s[1]+'</b><small>'+(sub||"&nbsp;")+'</small><button data-close>Remove</button></div></div>'}
+function sum(){return '<div class="sum"><b>'+esc(B.s[1])+'</b><br><small>'+(B.opt?esc(B.opt[0])+" &middot; ":"")+(B.price!=null?"$"+B.price+" &middot; ":"")+B.mins+" mins &middot; "+esc(B.proName)+(B.date?"<br>"+fmtD(B.date)+(B.time!=null?" at "+fmtT(B.time):""):"")+'</small></div>'}
+const stp=v=>'<div class="stp">Step '+ORDER.indexOf(v)+' of 4 &middot; '+STEPS[v]+'</div>';
+function foot(on,label,fn){shf.innerHTML='<div class="tot"><span class="av">^</span><div><b>Total</b><br><small id="tt"><b>'+(B.price!=null?"$"+B.price:"&mdash;")+'</b> &middot; '+B.mins+' mins</small></div></div><button id="go"'+(on?"":" disabled")+'>'+label+'</button>';document.getElementById("go").onclick=fn}
+function go(v){view=v;shb.onclick=null;shb.oninput=null;shb.onchange=null;document.getElementById("sht").textContent=v==="done"?"Booking request":"Your service";({opts:vOpts,date:vDate,time:vTime,info:vInfo,pay:vPay,done:vDone})[v]();show();shb.scrollTop=0}
+function back(){const i=ORDER.indexOf(view);if(view==="done"||i<=0||(i===1&&B.direct))return hide();go(ORDER[i-1])}
+function pick(id){const s=sv(id),pro=proSel.value,o=getO(pro,id);B={s,pro,proName:PROS.find(p=>p.id===pro).name,opt:null,price:null,mins:60,month:null,date:null,time:null,info:{}};
+ if(!o){B.direct=true;go("date");return}B.o=o;B.price=Math.min(...o.map(x=>x[1]));B.mins=Math.min(...o.map(x=>x[2]));go("opts")}
+function vOpts(){const o=B.o;shb.innerHTML=head(B.s,"Starts from $"+B.price+"+")+'<div class="sh-q"><div><b>Select service option</b><small>Select one option</small></div><span class="pill">Required</span></div>'+o.map((x,i)=>'<label class="opt"><span><b>'+esc(x[0])+'</b><small>$'+x[1]+' &middot; '+x[2]+' mins</small></span><input type="radio" name="o" value="'+i+'"></label>').join("");
+ foot(false,"Select",null);
+ shb.onchange=e=>{const x=o[e.target.value];B.opt=x;B.price=x[1];B.mins=x[2];document.getElementById("tt").innerHTML="<b>$"+x[1]+"</b> &middot; "+x[2]+" mins";const g=document.getElementById("go");g.disabled=false;g.onclick=()=>go("date")}}
+function vDate(){const t=new Date();t.setHours(0,0,0,0);const max=new Date(t);max.setDate(max.getDate()+90);
+ const m=B.month||(B.month=new Date(t.getFullYear(),t.getMonth(),1)),first=m.getDay(),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+ let c="";for(let i=0;i<first;i++)c+="<span></span>";
+ for(let d=1;d<=days;d++){const dt=new Date(m.getFullYear(),m.getMonth(),d),dis=dt<t||dt>max;c+='<button class="day'+(B.date&&iso(B.date)===iso(dt)?" on":"")+'" data-d="'+iso(dt)+'"'+(dis?" disabled":"")+'>'+d+'</button>'}
+ const cur=new Date(t.getFullYear(),t.getMonth(),1),last=new Date(max.getFullYear(),max.getMonth(),1);
+ shb.innerHTML=stp("date")+sum()+'<div class="cal-h"><button data-m="-1" aria-label="Previous month"'+(m<=cur?" disabled":"")+'>&lsaquo;</button><b>'+m.toLocaleDateString("en-US",{month:"long",year:"numeric"})+'</b><button data-m="1" aria-label="Next month"'+(m>=last?" disabled":"")+'>&rsaquo;</button></div><div class="cal"><i>S</i><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i>'+c+'</div>';
+ foot(!!B.date,"Continue",()=>go("time"));
+ shb.onclick=e=>{const d=e.target.closest("[data-d]"),mb=e.target.closest("[data-m]");if(d){B.date=pd(d.dataset.d);B.time=null;vDate();shb.onclick&&0}else if(mb){B.month=new Date(m.getFullYear(),m.getMonth()+ +mb.dataset.m,1);vDate()}}}
+function vTime(){const[o,c]=HRS[B.date.getDay()],lim=Date.now()+36e5,sl=[];for(let m=o;m+B.mins<=c;m+=30){const t=new Date(B.date);t.setHours(0,m,0,0);if(t.getTime()>lim)sl.push(m)}
+ shb.innerHTML=stp("time")+sum()+'<div class="sh-q"><div><b>Select a time</b><small>'+fmtD(B.date)+'</small></div></div>'+(sl.length?'<div class="slots">'+sl.map(m=>'<button class="slot'+(B.time===m?" on":"")+'" data-t="'+m+'">'+fmtT(m)+'</button>').join("")+'</div>':'<p class="note">No times are available on this day for a '+B.mins+'-minute service. Please go back and choose another date.</p>');
+ foot(B.time!=null,"Continue",()=>go("info"));
+ shb.onclick=e=>{const b=e.target.closest("[data-t]");if(b){B.time=+b.dataset.t;vTime()}}}
+function vInfo(){const i=B.info;const f=(id,l,t,x)=>'<label class="fld">'+l+'<input id="'+id+'" type="'+t+'" value="'+esc(i[id])+'" '+(x||"")+'></label>';
+ shb.innerHTML=stp("info")+sum()+'<div class="two">'+f("first","First name","text",'autocomplete="given-name" required')+f("last","Last name","text",'autocomplete="family-name" required')+'</div>'+f("email","Email","email",'autocomplete="email" required')+f("phone","Phone","tel",'autocomplete="tel" required')+'<label class="fld">Notes (optional)<textarea id="notes" rows="3">'+esc(i.notes)+'</textarea></label><label class="chk"><input type="checkbox" id="agree"'+(i.agree?" checked":"")+'><span>I have read and agree to the cancellation policy (50% fee within 48 hours; no-shows are charged in full).</span></label><p class="err" id="er"></p>';
+ foot(true,"Continue",()=>{const v=id=>document.getElementById(id).value.trim();B.info={first:v("first"),last:v("last"),email:v("email"),phone:v("phone"),notes:v("notes"),agree:document.getElementById("agree").checked};const e=document.getElementById("er");
+  if(!B.info.first||!B.info.last)return e.textContent="Please enter your first and last name.";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(B.info.email))return e.textContent="Please enter a valid email address.";
+  if(B.info.phone.replace(/\D/g,"").length<10)return e.textContent="Please enter a valid phone number.";
+  if(!B.info.agree)return e.textContent="Please agree to the cancellation policy to continue.";go("pay")})}
+const luhn=n=>{let s=0,a=0;for(let i=n.length-1;i>=0;i--){let d=+n[i];if(a){d*=2;if(d>9)d-=9}s+=d;a=!a}return s%10===0};
+function vPay(){const on=CFG.payment.enabled;
+ shb.innerHTML=stp("pay")+sum()+(on?'<label class="fld">Name on card<input id="cn" autocomplete="cc-name"></label><label class="fld">Card number<input id="cc" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456"></label><div class="two"><label class="fld">Expiry (MM/YY)<input id="ce" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY"></label><label class="fld">CVV<input id="cv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" type="password"></label></div><p class="note">Card details go only to the secure payment processor and are never included in the booking email.</p>':'<p class="note"><b>Payment is collected at your appointment.</b><br>Submit your request and the spa will confirm your time by email. A deposit may be requested for some services.</p>')+'<p class="err" id="er"></p>';
+ if(on)shb.oninput=e=>{const t=e.target;if(t.id==="cc")t.value=t.value.replace(/\D/g,"").slice(0,19).replace(/(.{4})/g,"$1 ").trim();if(t.id==="ce"){let d=t.value.replace(/\D/g,"").slice(0,4);t.value=d.length>2?d.slice(0,2)+"/"+d.slice(2):d}if(t.id==="cv")t.value=t.value.replace(/\D/g,"")};
+ foot(true,"Submit booking request",submit)}
+function cardErr(c){const n=c.num.replace(/\s/g,"");if(!c.name)return"Please enter the name on the card.";if(n.length<13||!luhn(n))return"Please check the card number.";const m=/^(\d\d)\/(\d\d)$/.exec(c.exp);if(!m||+m[1]<1||+m[1]>12)return"Please enter the expiry as MM/YY.";const end=new Date(2000+ +m[2],+m[1],1);if(end<=new Date())return"This card has expired.";if(!/^\d{3,4}$/.test(c.cvv))return"Please check the CVV."}
+function mailUrl(){const i=B.info,L=[["Service",B.s[1]],["Option",B.opt?B.opt[0]:"-"],["Price",B.price!=null?"$"+B.price:"-"],["Duration",B.mins+" mins"],["Professional",B.proName],["Date",fmtD(B.date)],["Time",fmtT(B.time)],["Name",i.first+" "+i.last],["Email",i.email],["Phone",i.phone],["Notes",(i.notes||"-").slice(0,500)],["Cancellation policy accepted","Yes"],["Payment",CFG.payment.enabled?"Card collected by payment processor":"Pay at appointment"]];
+ return"https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(CFG.email)+"&su="+encodeURIComponent("New booking request: "+B.s[1])+"&body="+encodeURIComponent("Booking request\n\n"+L.map(([k,v])=>k+": "+v).join("\n"))}
+async function submit(){const e=document.getElementById("er"),btn=document.getElementById("go");e.textContent="";let card=null;
+ if(CFG.payment.enabled){const g=id=>document.getElementById(id).value.trim();card={name:g("cn"),num:g("cc"),exp:g("ce"),cvv:g("cv")};const m=cardErr(card);if(m){e.textContent=m;return}}
+ btn.disabled=true;
+ try{if(card)await CFG.payment.process(card,B);card=null;B.url=mailUrl();window.open(B.url,"_blank","noopener");go("done")}
+ catch(x){btn.disabled=false;e.textContent=x.message}}
+function vDone(){shb.innerHTML='<div class="ok"><div class="tick">&#10003;</div><h3>Almost done!</h3><p class="note">Gmail has opened with your booking details ready to send.<br><b>Press Send in Gmail</b> to submit your request.<br><br>'+esc(B.s[1])+(B.opt?"<br>"+esc(B.opt[0]):"")+'<br>'+fmtD(B.date)+' at '+fmtT(B.time)+'<br>with '+esc(B.proName)+'</p></div><div class="sh-act"><a href="'+esc(B.url)+'" target="_blank" rel="noopener">Open Gmail again</a></div>';shf.innerHTML='<div></div><button id="go">Close</button>';document.getElementById("go").onclick=hide}
+list.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b)pick(b.dataset.id)});
+modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest("[data-close]"))hide()});
+document.getElementById("shback").onclick=back;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)hide()});
+proSel.onchange=()=>{catSel.value="";render()};catSel.onchange=render;render();
+</script></body></html>
